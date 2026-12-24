@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);1591</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+        <!-- Fixa a versão corrigida (a 10.0.2 que vem pelo JwtBearer tem vulnerabilidade) -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ArkaPro.Financial.Application\ArkaPro.Financial.Application.csproj" />
+        <ProjectReference Include="..\ArkaPro.Financial.Infrastructure\ArkaPro.Financial.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>
