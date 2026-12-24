@@ -18,10 +18,20 @@ public class ManagerSettings
 }
 
 /// <summary>
-/// arkapro-api (unidades e clientes da empresa). Na VPS: App__BaseUrl=http://arkapro-backend:8080
+/// ArkaPro.Business.Api (unidades da empresa). Na VPS: App__BaseUrl=http://arkapro-business-api:8080
 /// e App__ApiKey (= Financial__InboundApiKey de lá).
 /// </summary>
 public class AppSettings
+{
+    public string BaseUrl { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// ArkaPro.Customer.Api (cliente final no título). Na VPS: Customer__BaseUrl=http://arkapro-customer-api:8080
+/// e Customer__ApiKey (= Financial__InboundApiKey de lá).
+/// </summary>
+public class CustomerSettings
 {
     public string BaseUrl { get; set; } = string.Empty;
     public string ApiKey { get; set; } = string.Empty;

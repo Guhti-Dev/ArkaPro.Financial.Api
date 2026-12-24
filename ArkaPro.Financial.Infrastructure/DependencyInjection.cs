@@ -39,13 +39,10 @@ public static class DependencyInjection
             if (!string.IsNullOrWhiteSpace(manager.BaseUrl)) http.BaseAddress = new Uri(manager.BaseUrl.TrimEnd('/') + "/");
             http.Timeout = TimeSpan.FromSeconds(3);
         });
+        // Unidades no ArkaPro.Business.Api (App) e clientes no ArkaPro.Customer.Api (Customer): URLs completas por chamada
         services.Configure<AppSettings>(configuration.GetSection("App"));
-        var app = configuration.GetSection("App").Get<AppSettings>() ?? new AppSettings();
-        services.AddHttpClient<IAppDirectory, AppDirectory>(http =>
-        {
-            if (!string.IsNullOrWhiteSpace(app.BaseUrl)) http.BaseAddress = new Uri(app.BaseUrl.TrimEnd('/') + "/");
-            http.Timeout = TimeSpan.FromSeconds(5);
-        });
+        services.Configure<CustomerSettings>(configuration.GetSection("Customer"));
+        services.AddHttpClient<IAppDirectory, AppDirectory>(http => http.Timeout = TimeSpan.FromSeconds(5));
 
         // Cache distribuído (Redis); sem connection string, direto à origem
         services.Configure<RedisSettings>(configuration.GetSection("Redis"));

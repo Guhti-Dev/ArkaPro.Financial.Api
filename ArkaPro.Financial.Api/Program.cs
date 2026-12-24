@@ -98,11 +98,13 @@ var clients  = app.Services.GetRequiredService<ClientRegistry>();
 var manager  = app.Services.GetRequiredService<IOptions<ManagerSettings>>().Value;
 var appApi   = app.Services.GetRequiredService<IOptions<AppSettings>>().Value;
 var module   = app.Services.GetRequiredService<IOptions<ModuleOptions>>().Value;
-if (clients.Count == 0) app.Logger.LogWarning("Nenhum serviço em Clients: o arkapro-api não consegue mandar os orçamentos (401).");
+if (clients.Count == 0) app.Logger.LogWarning("Nenhum serviço em Clients: o ArkaPro.Order.Api não consegue mandar os orçamentos (401).");
 if (string.IsNullOrWhiteSpace(manager.BaseUrl))
     app.Logger.LogWarning("Manager__BaseUrl vazio: módulo {State} para todas as empresas.", module.AllowWithoutManager ? "LIGADO" : "desligado");
 if (string.IsNullOrWhiteSpace(appApi.BaseUrl) || string.IsNullOrWhiteSpace(appApi.ApiKey))
-    app.Logger.LogWarning("App__BaseUrl/App__ApiKey vazios: as telas do Financeiro vão responder 503 (unidade não conferida).");
+    app.Logger.LogWarning("App__BaseUrl/App__ApiKey vazios: as telas do Financeiro vão responder 503 (unidade não conferida no ArkaPro.Business.Api).");
+if (string.IsNullOrWhiteSpace(builder.Configuration["Customer:BaseUrl"]))
+    app.Logger.LogWarning("Customer__BaseUrl vazio: o título sai sem os dados atuais do cliente (ArkaPro.Customer.Api).");
 
 if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
