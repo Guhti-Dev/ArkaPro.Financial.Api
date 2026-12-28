@@ -183,3 +183,22 @@ public class MovementsController : FinancialControllerBase
     public async Task<ActionResult<MovementView>> Reverse(Guid id, ReverseRequest request, CancellationToken ct) =>
         Ok(await _movements.ReverseAsync(Current, id, request, ct));
 }
+
+/// <summary>
+/// Orçamentos fechados de antes do módulo Financeiro: quantos faltam aqui e "trazer agora".
+/// Repetir não duplica (o título é gravado pelo id público do orçamento).
+/// </summary>
+[Route("api/financial/budget-import")]
+public class BudgetImportController : FinancialControllerBase
+{
+    private readonly BudgetImportService _import;
+    public BudgetImportController(BudgetImportService import) => _import = import;
+
+    [HttpGet]
+    public async Task<ActionResult<BudgetImportStatus>> Get(CancellationToken ct) =>
+        Ok(await _import.GetAsync(Current, ct));
+
+    [HttpPost]
+    public async Task<ActionResult<BudgetImportResult>> Import(CancellationToken ct) =>
+        Ok(await _import.ImportAsync(Current, ct));
+}

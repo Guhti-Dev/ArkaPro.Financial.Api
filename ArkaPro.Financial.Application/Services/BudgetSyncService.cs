@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace ArkaPro.Financial.Application.Services;
 
 /// <summary>
-/// Orçamentos aprovados vindos do arkapro-api (com o módulo ligado ou não):
+/// Orçamentos aprovados vindos do arkapro-api (só com o módulo ligado; desligado, o controller responde module_off):
 /// <list type="bullet">
 /// <item>aprovado e sem título → cria o título a receber, com as parcelas da forma de pagamento;</item>
 /// <item>aprovado, versão nova (editado) → o pago fica, as parcelas abertas dividem o novo saldo;</item>

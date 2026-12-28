@@ -13,6 +13,7 @@ namespace ArkaPro.Financial.Infrastructure.Caching;
 /// erro ou Redis fora → a leitura vai à origem e a operação segue.
 /// - Circuit breaker: após falhas seguidas, pula o Redis por 30 s.
 /// - Epoch: se uma invalidação se perdeu com o Redis fora, ao voltar todo o cache é descartado.
+/// - Anti-estouro: num cache miss concorrente da mesma chave, só uma requisição vai à origem.
 /// </summary>
 public sealed class RedisCacheStore : ICacheStore, ICacheStatus, IDisposable
 {
@@ -25,6 +26,7 @@ public sealed class RedisCacheStore : ICacheStore, ICacheStatus, IDisposable
     private readonly RedisSettings _settings;
     private readonly ILogger<RedisCacheStore> _logger;
     private readonly SemaphoreSlim _connectLock = new(1, 1);
+    private readonly SemaphoreSlim[] _keyLocks = Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
     private ConnectionMultiplexer? _mux;
     private int _consecutiveFailures;
@@ -47,7 +49,10 @@ public sealed class RedisCacheStore : ICacheStore, ICacheStatus, IDisposable
 
     private bool CircuitOpen => DateTime.UtcNow.Ticks < Interlocked.Read(ref _openUntilTicks);
 
-    public async Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, CancellationToken cancellationToken = default)
+    public Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, CancellationToken cancellationToken = default) =>
+        GetOrSetAsync(key, factory, ttl, _ => true, cancellationToken);
+
+    public async Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, Func<T, bool> shouldCache, CancellationToken cancellationToken = default)
     {
         var db = await TryGetDatabaseAsync();
         if (db is null) { Interlocked.Increment(ref _bypassed); return await factory(cancellationToken); }
@@ -65,18 +70,40 @@ public sealed class RedisCacheStore : ICacheStore, ICacheStatus, IDisposable
             return await factory(cancellationToken);
         }
 
-        Interlocked.Increment(ref _misses);
-        var value = await factory(cancellationToken);
+        // Miss: uma requisição por chave vai à origem; as concorrentes esperam e leem o cache
+        var gate = _keyLocks[(uint)fullKey.GetHashCode() % _keyLocks.Length];
+        await gate.WaitAsync(cancellationToken);
         try
         {
-            await db.StringSetAsync(fullKey, JsonSerializer.SerializeToUtf8Bytes(value, Json), ttl);
-            Succeeded();
+            try
+            {
+                var again = await db.StringGetAsync(fullKey);
+                if (again.HasValue && TryRead<T>(again, out var hit)) { Interlocked.Increment(ref _hits); return hit!; }
+            }
+            catch (Exception ex) when (IsCacheFailure(ex))
+            {
+                Failed(ex);
+                return await factory(cancellationToken);
+            }
+
+            Interlocked.Increment(ref _misses);
+            var value = await factory(cancellationToken);
+            if (!shouldCache(value)) return value;
+            try
+            {
+                await db.StringSetAsync(fullKey, JsonSerializer.SerializeToUtf8Bytes(value, Json), ttl);
+                Succeeded();
+            }
+            catch (Exception ex) when (IsCacheFailure(ex))
+            {
+                Failed(ex);
+            }
+            return value;
         }
-        catch (Exception ex) when (IsCacheFailure(ex))
+        finally
         {
-            Failed(ex);
+            gate.Release();
         }
-        return value;
     }
 
     public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
@@ -229,6 +256,7 @@ public sealed class RedisCacheStore : ICacheStore, ICacheStatus, IDisposable
     {
         _mux?.Dispose();
         _connectLock.Dispose();
+        foreach (var l in _keyLocks) l.Dispose();
     }
 }
 
@@ -240,6 +268,9 @@ public sealed class NoOpCacheStore : ICacheStore, ICacheStatus
     public object Stats => new { };
 
     public Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, CancellationToken cancellationToken = default) =>
+        factory(cancellationToken);
+
+    public Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, Func<T, bool> shouldCache, CancellationToken cancellationToken = default) =>
         factory(cancellationToken);
 
     public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) => Task.FromResult<T?>(default);

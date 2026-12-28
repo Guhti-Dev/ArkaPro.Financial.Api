@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<MovementsService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<BudgetSyncService>();
+        services.AddScoped<BudgetImportService>();
         services.AddScoped<BusinessDataService>();
         return services;
     }

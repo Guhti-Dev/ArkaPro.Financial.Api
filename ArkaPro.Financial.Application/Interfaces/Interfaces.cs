@@ -25,6 +25,10 @@ public interface IFinancialDbContext
 public interface ICacheStore
 {
     Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, CancellationToken cancellationToken = default);
+
+    /// <summary>Igual, mas só guarda quando <paramref name="shouldCache"/> aprovar.</summary>
+    Task<T> GetOrSetAsync<T>(string key, Func<CancellationToken, Task<T>> factory, TimeSpan ttl, Func<T, bool> shouldCache, CancellationToken cancellationToken = default);
+
     Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default);
     Task SetAsync<T>(string key, T value, TimeSpan ttl, CancellationToken cancellationToken = default);
     Task RemoveAsync(string key, CancellationToken cancellationToken = default);
@@ -50,6 +54,16 @@ public interface IManagerFeatures
 
 /// <summary>Cliente do app (arkapro-api), para guardar nome e contato junto do título.</summary>
 public sealed record AppClient(Guid Id, string Name, string? Document, string? Email, string? Phone);
+
+/// <summary>Orçamentos do ArkaPro.Order.Api, para importar os fechados antes do módulo Financeiro.</summary>
+public interface IOrderBudgets
+{
+    /// <summary>PublicIds dos orçamentos fechados (aprovados, em execução, concluídos) da empresa.</summary>
+    Task<IReadOnlyList<Guid>> GetClosedAsync(Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Pede ao Order o reenvio destes orçamentos (pela fila de lá). Devolve quantos entraram.</summary>
+    Task<int> ResyncAsync(Guid businessId, IReadOnlyCollection<Guid> publicIds, CancellationToken cancellationToken = default);
+}
 
 /// <summary>O que o Financeiro precisa saber do arkapro-api (empresa, unidades e clientes).</summary>
 public interface IAppDirectory

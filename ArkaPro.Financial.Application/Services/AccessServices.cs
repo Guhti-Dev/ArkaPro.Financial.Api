@@ -20,13 +20,14 @@ public sealed class ModuleOptions
 }
 
 /// <summary>
-/// Módulo Financeiro ligado para a empresa? Pergunta ao painel (60 s no Redis) e guarda a resposta
+/// Módulo Financeiro ligado para a empresa? Pergunta ao painel (15 s no Redis) e guarda a resposta
 /// no banco. Painel fora: vale o último valor conhecido; sem nenhum, bloqueado (decisão do produto).
-/// Só bloqueia as telas de gestão: os orçamentos aprovados são gravados de qualquer jeito.
+/// Desligado: bloqueia as telas e o recebimento dos orçamentos do Order (nada é gravado).
 /// </summary>
 public sealed class ModuleGate
 {
-    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(60);
+    // Curto: uma exceção do módulo no painel vale aqui em até 15 s (o painel tem cache próprio)
+    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(15);
 
     private readonly IManagerFeatures _manager;
     private readonly ICacheStore _cache;

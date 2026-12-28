@@ -43,6 +43,9 @@ public static class DependencyInjection
         services.Configure<AppSettings>(configuration.GetSection("App"));
         services.Configure<CustomerSettings>(configuration.GetSection("Customer"));
         services.AddHttpClient<IAppDirectory, AppDirectory>(http => http.Timeout = TimeSpan.FromSeconds(5));
+        // Orçamentos no ArkaPro.Order.Api (importação dos fechados antes do módulo)
+        services.Configure<OrderSettings>(configuration.GetSection("Order"));
+        services.AddHttpClient<IOrderBudgets, OrderBudgets>(http => http.Timeout = TimeSpan.FromSeconds(15));
 
         // Cache distribuído (Redis); sem connection string, direto à origem
         services.Configure<RedisSettings>(configuration.GetSection("Redis"));

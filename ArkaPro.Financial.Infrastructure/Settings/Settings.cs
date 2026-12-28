@@ -37,6 +37,16 @@ public class CustomerSettings
     public string ApiKey { get; set; } = string.Empty;
 }
 
+/// <summary>
+/// ArkaPro.Order.Api (importação dos orçamentos fechados antes do módulo). Na VPS:
+/// Order__BaseUrl=http://arkapro-order-api:8080 e Order__ApiKey (= Financial__InboundApiKey de lá).
+/// </summary>
+public class OrderSettings
+{
+    public string BaseUrl { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+}
+
 /// <summary>Validação do token de acesso emitido pelo ArkaPro.Auth.Api (RS256, chaves no JWKS).</summary>
 public class AuthSettings
 {
